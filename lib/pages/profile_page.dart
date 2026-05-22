@@ -1,4 +1,4 @@
-// ignore_for_file: use_build_context_synchronously
+// ignore_for_file: deprecated_member_use, use_build_context_synchronously
 
 import 'package:flutter/foundation.dart'; // Required for kIsWeb tracking
 import 'package:flutter/material.dart';
@@ -92,31 +92,26 @@ class _ProfilePageState extends State<ProfilePage> {
     if (userId == null) return;
 
     try {
-      // 1. Open the native gallery selector sheet
       final XFile? image = await _picker.pickImage(
         source: ImageSource.gallery,
-        imageQuality: 75, // Compresses image slightly for optimal load times
+        imageQuality: 75,
       );
 
-      if (image == null) return; // User canceled selection
+      if (image == null) return;
 
       setState(() => _isUploadingImage = true);
 
-      // 2. Generate a structured path name using the unique userId token
       final String fileExtension = image.path.split('.').last;
       final String pathName = '$userId/avatar_${DateTime.now().millisecondsSinceEpoch}.$fileExtension';
 
-      // 3. Read image payload as bytes for safe cross-platform compatibility
       final Uint8List imageBytes = await image.readAsBytes();
 
-      // 4. Stream to your Supabase public bucket named 'avatars'
       await _supabase.storage.from('avatars').uploadBinary(
             pathName,
             imageBytes,
             fileOptions: const FileOptions(cacheControl: '3600', upsert: true),
           );
 
-      // 5. Build and capture the new public link url
       final String publicUrl = _supabase.storage.from('avatars').getPublicUrl(pathName);
 
       setState(() {
@@ -179,14 +174,20 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     return Scaffold(
-     // 🟢 NEW WAY: Automatically swaps between your light and dark background definitions
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text('Edit Profile', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black87)),
-        backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
+        // ✅ FIX: Text switches color dynamically according to theme brightness context
+        title: Text(
+          'Edit Profile', 
+          style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87)
+        ),
+        backgroundColor: theme.appBarTheme.backgroundColor,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.black87),
+        iconTheme: IconThemeData(color: isDark ? Colors.white : Colors.black87),
         actions: [
           if (!_isLoading)
             IconButton(
@@ -205,7 +206,6 @@ class _ProfilePageState extends State<ProfilePage> {
                 key: _formKey,
                 child: Column(
                   children: [
-                    // --- DYNAMIC PROFILE AVATAR MANAGEMENT DISPLAY ---
                     GestureDetector(
                       onTap: _isUploadingImage ? null : _pickAndUploadImage,
                       child: Stack(
@@ -213,19 +213,19 @@ class _ProfilePageState extends State<ProfilePage> {
                         children: [
                           CircleAvatar(
                             radius: 55,
-                            backgroundColor: Colors.grey[200],
+                            // ✅ FIX: Dynamic gray surface values to handle background blending changes
+                            backgroundColor: isDark ? Colors.grey[800] : Colors.grey[200],
                             backgroundImage: _avatarUrl != null && _avatarUrl!.isNotEmpty
                                 ? NetworkImage(_avatarUrl!)
                                 : null,
                             child: _avatarUrl == null || _avatarUrl!.isEmpty
-                                ? const Icon(LucideIcons.user, size: 50, color: Colors.grey)
+                                ? Icon(LucideIcons.user, size: 50, color: isDark ? Colors.grey[400] : Colors.grey)
                                 : null,
                           ),
                           if (_isUploadingImage)
                             Positioned.fill(
                               child: Container(
                                 decoration: BoxDecoration(
-                                  // ignore: deprecated_member_use
                                   color: Colors.black.withOpacity(0.4),
                                   shape: BoxShape.circle,
                                 ),
@@ -250,24 +250,24 @@ class _ProfilePageState extends State<ProfilePage> {
                     const SizedBox(height: 24),
 
                     // --- CONTENT DATA FORM FIELDS ---
-                    _buildTextField(controller: _usernameController, label: 'Username', icon: LucideIcons.user, validator: (v) => v!.isEmpty ? 'Username required' : null),
-                    _buildTextField(controller: _bioController, label: 'Bio', icon: LucideIcons.fileText, maxLines: 3),
-                    _buildTextField(controller: _hobbiesController, label: 'Hobbies', icon: LucideIcons.heart),
-                    _buildTextField(controller: _addressController, label: 'Street Address', icon: LucideIcons.mapPin),
+                    _buildTextField(context, controller: _usernameController, label: 'Username', icon: LucideIcons.user, validator: (v) => v!.isEmpty ? 'Username required' : null),
+                    _buildTextField(context, controller: _bioController, label: 'Bio', icon: LucideIcons.fileText, maxLines: 3),
+                    _buildTextField(context, controller: _hobbiesController, label: 'Hobbies', icon: LucideIcons.heart),
+                    _buildTextField(context, controller: _addressController, label: 'Street Address', icon: LucideIcons.mapPin),
                     
                     Row(
                       children: [
-                        Expanded(child: _buildTextField(controller: _townController, label: 'Town / City', icon: LucideIcons.building)),
+                        Expanded(child: _buildTextField(context, controller: _townController, label: 'Town / City', icon: LucideIcons.building)),
                         const SizedBox(width: 12),
-                        Expanded(child: _buildTextField(controller: _stateController, label: 'State / Region', icon: LucideIcons.map)),
+                        Expanded(child: _buildTextField(context, controller: _stateController, label: 'State / Region', icon: LucideIcons.map)),
                       ],
                     ),
                     
                     Row(
                       children: [
-                        Expanded(child: _buildTextField(controller: _countryController, label: 'Country', icon: LucideIcons.globe)),
+                        Expanded(child: _buildTextField(context, controller: _countryController, label: 'Country', icon: LucideIcons.globe)),
                         const SizedBox(width: 12),
-                        Expanded(child: _buildTextField(controller: _religionController, label: 'Religion', icon: LucideIcons.bookOpen)),
+                        Expanded(child: _buildTextField(context, controller: _religionController, label: 'Religion', icon: LucideIcons.bookOpen)),
                       ],
                     ),
                     
@@ -295,27 +295,41 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildTextField({
+  Widget _buildTextField(
+    BuildContext context, {
     required TextEditingController controller,
     required String label,
     required IconData icon,
     int maxLines = 1,
     String? Function(String?)? validator,
   }) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 16.0),
       child: TextFormField(
         controller: controller,
         maxLines: maxLines,
         validator: validator,
+        // ✅ FIX: Removed hardcoded text colors and static background gray shades
         decoration: InputDecoration(
           labelText: label,
           prefixIcon: Icon(icon, size: 20),
           filled: true,
-          fillColor: Colors.grey[50],
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade200)),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade200)),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Colors.blueAccent, width: 1.5)),
+          fillColor: isDark ? theme.cardColor : Colors.grey[50],
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12), 
+            borderSide: BorderSide(color: isDark ? Colors.grey[700]! : Colors.grey.shade200)
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12), 
+            borderSide: BorderSide(color: isDark ? Colors.grey[800]! : Colors.grey.shade200)
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12), 
+            borderSide: const BorderSide(color: Colors.blueAccent, width: 1.5)
+          ),
         ),
       ),
     );
