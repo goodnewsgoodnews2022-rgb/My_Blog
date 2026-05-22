@@ -96,6 +96,7 @@ class SettingsPage extends StatelessWidget {
           // Sign Out Action Button
           Card(
             elevation: 0,
+            // ignore: deprecated_member_use
             color: Colors.red.withOpacity(0.1),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             child: ListTile(

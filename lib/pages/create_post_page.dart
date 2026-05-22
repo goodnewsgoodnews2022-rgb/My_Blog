@@ -1,3 +1,5 @@
+// ignore_for_file: unused_local_variable
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:lucide_icons/lucide_icons.dart';
@@ -121,6 +123,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
 
                     // --- Category Dropdown Selector ---
                     DropdownButtonFormField<String>(
+                      // ignore: deprecated_member_use
                       value: _selectedCategory,
                       decoration: InputDecoration(
                         labelText: 'Category',

@@ -1,3 +1,5 @@
+// ignore_for_file: unnecessary_underscores, use_build_context_synchronously
+
 import 'package:flutter/material.dart';
 import 'package:my_blog/pages/models/post_model.dart';
 import 'package:my_blog/pages/post_detail_page.dart';

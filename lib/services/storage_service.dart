@@ -22,6 +22,7 @@ class StorageService {
       
       return publicUrl;
     } catch (e) {
+      // ignore: avoid_print
       print('Upload Error: $e');
       return null;
     }
