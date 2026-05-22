@@ -1,4 +1,4 @@
-// ignore_for_file: unused_local_variable
+// ignore_for_file: deprecated_member_use
 
 import 'dart:io';
 import 'package:flutter/foundation.dart'; 
@@ -140,25 +140,28 @@ class _CreatePostPageState extends State<CreatePostPage> {
         'category_id': categoryUuid,
       });
 
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('🎉 Blog post published successfully!')),
-        );
-        Navigator.pop(context);
-      }
+      // ✅ FIX: Verify the widget is still on screen before executing Context actions
+      if (!mounted) return;
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('🎉 Blog post published successfully!')),
+      );
+      Navigator.pop(context);
+      
     } catch (e) {
       debugPrint("❌ PUBLISH ERROR: $e");
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to publish post: $e')),
-        );
-      }
+      
+      // ✅ FIX: Safety check inside the catch block as well
+      if (!mounted) return;
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to publish post: $e')),
+      );
     } finally {
       if (mounted) setState(() => _isPublishing = false);
     }
   }
 
-  // Helper builder methods to keep layout syntax clean and clear of layout tree mismatches
   Widget _buildImagePreview() {
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
@@ -234,7 +237,6 @@ class _CreatePostPageState extends State<CreatePostPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // --- Safe Media Preview Container ---
                     Container(
                       width: double.infinity,
                       height: 220,
@@ -243,7 +245,6 @@ class _CreatePostPageState extends State<CreatePostPage> {
                         borderRadius: BorderRadius.circular(16),
                       ),
                       padding: const EdgeInsets.all(8),
-                      // Completely rewrote structural tree evaluations here:
                       child: _pickedImage == null && _pickedVideo == null
                           ? Center(
                               child: Text(
@@ -253,23 +254,16 @@ class _CreatePostPageState extends State<CreatePostPage> {
                             )
                           : Row(
                               children: [
-                                // Show image if it exists
                                 if (_pickedImage != null)
                                   Expanded(child: _buildImagePreview()),
-                                
-                                // Divider space between items only if both exist
                                 if (_pickedImage != null && _pickedVideo != null) 
                                   const SizedBox(width: 8),
-                                
-                                // Show video if it exists
                                 if (_pickedVideo != null)
                                   Expanded(child: _buildVideoPreview()),
                               ],
                             ),
                     ),
                     const SizedBox(height: 16),
-
-                    // --- Action Selector Buttons ---
                     Row(
                       children: [
                         Expanded(
@@ -300,8 +294,6 @@ class _CreatePostPageState extends State<CreatePostPage> {
                       ],
                     ),
                     const SizedBox(height: 24),
-
-                    // --- Dropdown Category Picker ---
                     DropdownButtonFormField<String>(
                       value: _selectedCategory,
                       icon: const Icon(Icons.arrow_drop_down, size: 28),
@@ -322,8 +314,6 @@ class _CreatePostPageState extends State<CreatePostPage> {
                       },
                     ),
                     const SizedBox(height: 20),
-
-                    // --- Post Title ---
                     TextFormField(
                       controller: _titleController,
                       decoration: InputDecoration(
@@ -334,8 +324,6 @@ class _CreatePostPageState extends State<CreatePostPage> {
                       validator: (value) => value == null || value.trim().isEmpty ? 'Please enter a title' : null,
                     ),
                     const SizedBox(height: 20),
-
-                    // --- Description Content Area ---
                     TextFormField(
                       controller: _contentController,
                       maxLines: 6,
@@ -348,8 +336,6 @@ class _CreatePostPageState extends State<CreatePostPage> {
                       validator: (value) => value == null || value.trim().isEmpty ? 'Please write a description' : null,
                     ),
                     const SizedBox(height: 30),
-
-                    // --- Bottom Submission Button ---
                     SizedBox(
                       width: double.infinity,
                       height: 52,
