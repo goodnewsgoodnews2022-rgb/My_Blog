@@ -1,4 +1,4 @@
-// ignore_for_file: deprecated_member_use, unused_local_variable
+// ignore_for_file: unused_local_variable
 
 import 'dart:io';
 import 'package:flutter/foundation.dart'; 
@@ -158,6 +158,54 @@ class _CreatePostPageState extends State<CreatePostPage> {
     }
   }
 
+  // Helper builder methods to keep layout syntax clean and clear of layout tree mismatches
+  Widget _buildImagePreview() {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: kIsWeb
+          ? Image.network(_pickedImage!.path, fit: BoxFit.cover, width: double.infinity, height: double.infinity)
+          : Image.file(File(_pickedImage!.path), fit: BoxFit.cover, width: double.infinity, height: double.infinity),
+    );
+  }
+
+  Widget _buildVideoPreview() {
+    if (_videoPlayerController == null) return const SizedBox.shrink();
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: SizedBox.expand(
+            child: FittedBox(
+              fit: BoxFit.cover,
+              child: SizedBox(
+                width: _videoPlayerController!.value.size.width,
+                height: _videoPlayerController!.value.size.height,
+                child: VideoPlayer(_videoPlayerController!),
+              ),
+            ),
+          ),
+        ),
+        CircleAvatar(
+          backgroundColor: Colors.black54,
+          child: IconButton(
+            icon: Icon(
+              _videoPlayerController!.value.isPlaying ? Icons.pause : Icons.play_arrow,
+              color: Colors.white,
+            ),
+            onPressed: () {
+              setState(() {
+                _videoPlayerController!.value.isPlaying
+                    ? _videoPlayerController!.pause()
+                    : _videoPlayerController!.play();
+              });
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -186,7 +234,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // --- Side-by-Side Live Media Preview Box Grid ---
+                    // --- Safe Media Preview Container ---
                     Container(
                       width: double.infinity,
                       height: 220,
@@ -195,6 +243,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
                         borderRadius: BorderRadius.circular(16),
                       ),
                       padding: const EdgeInsets.all(8),
+                      // Completely rewrote structural tree evaluations here:
                       child: _pickedImage == null && _pickedVideo == null
                           ? Center(
                               child: Text(
@@ -204,50 +253,17 @@ class _CreatePostPageState extends State<CreatePostPage> {
                             )
                           : Row(
                               children: [
-                                // Left Side: Visual Image Preview Window
+                                // Show image if it exists
                                 if (_pickedImage != null)
-                                  Expanded(
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(12),
-                                      child: kIsWeb
-                                          ? Image.network(_pickedImage!.path, fit: BoxFit.cover, width: double.infinity, height: double.infinity)
-                                          : Image.file(File(_pickedImage!.path), fit: BoxFit.cover, width: double.infinity, height: double.infinity),
-                                    ),
-                                  ),
-                                if (_pickedImage != null && _pickedVideo != null) const SizedBox(width: 8),
+                                  Expanded(child: _buildImagePreview()),
                                 
-                                // Right Side: Interactive Local Video Player Window
-                                if (_pickedVideo != null && _videoPlayerController != null)
-                                  Expanded(
-                                    child: Stack(
-                                      alignment: Alignment.center,
-                                      children: [
-                                        ClipRRect(
-                                          borderRadius: BorderRadius.circular(12),
-                                          child: AspectRatio(
-                                            aspectRatio: _videoPlayerController!.value.aspectRatio,
-                                            child: VideoPlayer(_videoPlayerController!),
-                                          ),
-                                        ),
-                                        CircleAvatar(
-                                          backgroundColor: Colors.black54,
-                                          child: IconButton(
-                                            icon: Icon(
-                                              _videoPlayerController!.value.isPlaying ? Icons.pause : Icons.play_arrow,
-                                              color: Colors.white,
-                                            ),
-                                            onPressed: () {
-                                              setState(() {
-                                                _videoPlayerController!.value.isPlaying
-                                                    ? _videoPlayerController!.pause()
-                                                    : _videoPlayerController!.play();
-                                              });
-                                            },
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
+                                // Divider space between items only if both exist
+                                if (_pickedImage != null && _pickedVideo != null) 
+                                  const SizedBox(width: 8),
+                                
+                                // Show video if it exists
+                                if (_pickedVideo != null)
+                                  Expanded(child: _buildVideoPreview()),
                               ],
                             ),
                     ),
